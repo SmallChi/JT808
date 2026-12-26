@@ -440,7 +440,7 @@ namespace JT808.Protocol.MessagePack
         public void WriteDateTime6(in DateTime? value, in int fromBase = 16)
         {
             var span = writer.Free;
-            if (value == null || value.HasValue)
+            if (!value.HasValue)
             {
                 span[0] = 0;
                 span[1] = 0;
@@ -469,7 +469,7 @@ namespace JT808.Protocol.MessagePack
         public void WriteDateTime_yyMMddHHmmss(in DateTime? value)
         {
             var span = writer.Free;
-            if (value == null || value.HasValue)
+            if (!value.HasValue)
             {
                 span[0] = 0;
                 span[1] = 0;
@@ -531,7 +531,7 @@ namespace JT808.Protocol.MessagePack
         [Obsolete("use WriteDateTime_HHmmssfff")]
         public void WriteDateTime5(in DateTime? value, in int fromBase = 16)
         {
-            if (value == null || value.HasValue)
+            if (!value.HasValue)
             {
                 var span = writer.Free;
                 span[0] = 0;
@@ -559,7 +559,7 @@ namespace JT808.Protocol.MessagePack
         /// <param name="value"></param>
         public void WriteDateTime_HHmmssfff(in DateTime? value)
         {
-            if (value == null || value.HasValue)
+            if (!value.HasValue)
             {
                 var span = writer.Free;
                 span[0] = 0;
@@ -636,7 +636,7 @@ namespace JT808.Protocol.MessagePack
         [Obsolete("use WriteDateTime_YYYYMMDD")]
         public void WriteDateTime4(in DateTime? value, in int fromBase = 16)
         {
-            if (value==null || value.HasValue)
+            if (!value.HasValue)
             {
                 var span = writer.Free;
                 span[0] = 0;
@@ -662,7 +662,7 @@ namespace JT808.Protocol.MessagePack
         /// <param name="value"></param>
         public void WriteDateTime_YYYYMMDD(in DateTime? value)
         {
-            if (value == null || value.HasValue)
+            if (!value.HasValue)
             {
                 var span = writer.Free;
                 span[0] = 0;
@@ -719,7 +719,7 @@ namespace JT808.Protocol.MessagePack
         public void WriteDateTime3(in DateTime? value, in int fromBase = 16)
         {
             var span = writer.Free;
-            if (value == null || value.HasValue)
+            if (!value.HasValue)
             {
                 span[0] = 0;
                 span[1] = 0;
@@ -741,7 +741,7 @@ namespace JT808.Protocol.MessagePack
         public void WriteDateTime_YYMMDD(in DateTime? value)
         {
             var span = writer.Free;
-            if (value == null || value.HasValue)
+            if (!value.HasValue)
             {
                 span[0] = 0;
                 span[1] = 0;
