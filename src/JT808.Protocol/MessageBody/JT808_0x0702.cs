@@ -1,10 +1,10 @@
-﻿using JT808.Protocol.Enums;
+﻿using System.Text.Json;
+using JT808.Protocol.Enums;
+using JT808.Protocol.Exceptions;
+using JT808.Protocol.Extensions;
 using JT808.Protocol.Formatters;
 using JT808.Protocol.Interfaces;
 using JT808.Protocol.MessagePack;
-using JT808.Protocol.Extensions;
-using System;
-using System.Text.Json;
 
 namespace JT808.Protocol.MessageBody
 {
@@ -16,7 +16,7 @@ namespace JT808.Protocol.MessageBody
         /// <summary>
         /// 0x0702
         /// </summary>
-        public ushort MsgId  => 0x0702;
+        public ushort MsgId => 0x0702;
         /// <summary>
         /// 
         /// </summary>
@@ -105,7 +105,7 @@ namespace JT808.Protocol.MessageBody
             if (firstByte == 0x01 || firstByte == 0x02)
             {
                 value.IC_Card_Status = (JT808ICCardStatus)reader.ReadByte();
-                writer.WriteString($"[{((byte)value.IC_Card_Status).ReadNumber()}]状态-{value.IC_Card_Status.ToString()}", value.IC_Card_Status== JT808ICCardStatus.ic_card_into? "插卡":"拔卡");
+                writer.WriteString($"[{((byte)value.IC_Card_Status).ReadNumber()}]状态-{value.IC_Card_Status.ToString()}", value.IC_Card_Status == JT808ICCardStatus.ic_card_into ? "插卡" : "拔卡");
                 value.IC_Card_PlugDateTime = reader.ReadDateTime_yyMMddHHmmss();
                 writer.WriteString($"[{value.IC_Card_PlugDateTime.ToString("yyMMddHHmmss")}]插拔卡时间", value.IC_Card_PlugDateTime.ToString("yyyy-MM-dd HH:mm:ss"));
                 if (reader.ReadCurrentRemainContentLength() > 0)
@@ -178,11 +178,11 @@ namespace JT808.Protocol.MessageBody
             JT808_0x0702 value = new JT808_0x0702();
             var firstByte = reader.ReadVirtualByte();
             //因2011第一个字节代表姓名长度 所以该值长度只能为  2，3，4，整个数据长度 62+m+n
-            if (firstByte == 0x01|| firstByte == 0x02)
+            if (firstByte == 0x01 || firstByte == 0x02)
             {
                 value.IC_Card_Status = (JT808ICCardStatus)reader.ReadByte();
                 value.IC_Card_PlugDateTime = reader.ReadDateTime_yyMMddHHmmss();
-                if (reader.ReadCurrentRemainContentLength()>0)
+                if (reader.ReadCurrentRemainContentLength() > 0)
                 {
                     value.IC_Card_ReadResult = (JT808ICCardReadResult)reader.ReadByte();
                     if (value.IC_Card_ReadResult == JT808ICCardReadResult.ic_card_reading_succeeded)
@@ -206,7 +206,7 @@ namespace JT808.Protocol.MessageBody
                     }
                 }
             }
-            else 
+            else
             {
                 //默认是2011版本
                 value.DriverUserNameLength = reader.ReadByte();
@@ -215,7 +215,7 @@ namespace JT808.Protocol.MessageBody
                 value.QualificationCode = reader.ReadString(40);
                 value.LicenseIssuingLength = reader.ReadByte();
                 value.LicenseIssuing = reader.ReadString(value.LicenseIssuingLength);
-            }       
+            }
             return value;
         }
         /// <summary>
@@ -228,14 +228,27 @@ namespace JT808.Protocol.MessageBody
         {
             if (writer.Version == JT808Version.JTT2011)
             {
-                writer.WriteByte((byte)value.DriverUserName.Length);
+                writer.Skip(1, out int driverUserNameLengthPosition);
                 writer.WriteString(value.DriverUserName);
-                writer.WriteString(value.DriverIdentityCard.PadLeft(20,'\0').ValiString(nameof(value.DriverIdentityCard), 20));
+                int driverUserNameLength = writer.GetCurrentPosition() - driverUserNameLengthPosition - 1;
+                if (driverUserNameLength > byte.MaxValue)
+                {
+                    throw new JT808Exception(JT808ErrorCode.VailLength, $"DriverUserName:{driverUserNameLength}>max length[{byte.MaxValue}]");
+                }
+                writer.WriteByteReturn((byte)driverUserNameLength, driverUserNameLengthPosition);
+                writer.WriteString(value.DriverIdentityCard.PadLeft(20, '\0').ValiString(nameof(value.DriverIdentityCard), 20));
                 writer.WriteString(value.QualificationCode.PadLeft(40, '\0').ValiString(nameof(value.QualificationCode), 40));
-                writer.WriteByte((byte)value.LicenseIssuing.Length);
+                writer.Skip(1, out int licenseIssuingLengthPosition);
                 writer.WriteString(value.LicenseIssuing);
+                int licenseIssuingLength = writer.GetCurrentPosition() - licenseIssuingLengthPosition - 1;
+                if (licenseIssuingLength > byte.MaxValue)
+                {
+                    throw new JT808Exception(JT808ErrorCode.VailLength, $"LicenseIssuing:{licenseIssuingLength}>max length[{byte.MaxValue}]");
+                }
+                writer.WriteByteReturn((byte)licenseIssuingLength, licenseIssuingLengthPosition);
             }
-            else {
+            else
+            {
                 writer.WriteByte((byte)value.IC_Card_Status);
                 writer.WriteDateTime_yyMMddHHmmss(value.IC_Card_PlugDateTime);
                 if (value.IC_Card_Status == JT808ICCardStatus.ic_card_into)
@@ -243,11 +256,23 @@ namespace JT808.Protocol.MessageBody
                     writer.WriteByte((byte)value.IC_Card_ReadResult);
                     if (value.IC_Card_ReadResult == JT808ICCardReadResult.ic_card_reading_succeeded)
                     {
-                        writer.WriteByte((byte)value.DriverUserName.Length);
+                        writer.Skip(1, out int driverUserNameLengthPosition);
                         writer.WriteString(value.DriverUserName);
+                        int driverUserNameLength = writer.GetCurrentPosition() - driverUserNameLengthPosition - 1;
+                        if (driverUserNameLength > byte.MaxValue)
+                        {
+                            throw new JT808Exception(JT808ErrorCode.VailLength, $"DriverUserName:{driverUserNameLength}>max length[{byte.MaxValue}]");
+                        }
+                        writer.WriteByteReturn((byte)driverUserNameLength, driverUserNameLengthPosition);
                         writer.WriteString(value.QualificationCode.PadLeft(20, '\0').ValiString(nameof(value.QualificationCode), 20));
-                        writer.WriteByte((byte)value.LicenseIssuing.Length);
+                        writer.Skip(1, out int licenseIssuingLengthPosition);
                         writer.WriteString(value.LicenseIssuing);
+                        int licenseIssuingLength = writer.GetCurrentPosition() - licenseIssuingLengthPosition - 1;
+                        if (licenseIssuingLength > byte.MaxValue)
+                        {
+                            throw new JT808Exception(JT808ErrorCode.VailLength, $"LicenseIssuing:{licenseIssuingLength}>max length[{byte.MaxValue}]");
+                        }
+                        writer.WriteByteReturn((byte)licenseIssuingLength, licenseIssuingLengthPosition);
                         writer.WriteDateTime_YYYYMMDD(value.CertificateExpiresDate);
                         if (writer.Version == JT808Version.JTT2019)
                         {

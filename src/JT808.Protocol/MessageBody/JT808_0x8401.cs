@@ -1,23 +1,23 @@
-﻿using JT808.Protocol.Enums;
+﻿using System.Text.Json;
+using JT808.Protocol.Enums;
+using JT808.Protocol.Exceptions;
 using JT808.Protocol.Extensions;
 using JT808.Protocol.Formatters;
 using JT808.Protocol.Interfaces;
 using JT808.Protocol.MessagePack;
 using JT808.Protocol.Metadata;
-using System.Collections.Generic;
-using System.Text.Json;
 
 namespace JT808.Protocol.MessageBody
 {
     /// <summary>
     /// 设置电话本
     /// </summary>
-    public class JT808_0x8401 : JT808MessagePackFormatter<JT808_0x8401>, JT808Bodies,  IJT808Analyze
+    public class JT808_0x8401 : JT808MessagePackFormatter<JT808_0x8401>, JT808Bodies, IJT808Analyze
     {
         /// <summary>
         /// 0x8401
         /// </summary>
-        public ushort MsgId =>0x8401;
+        public ushort MsgId => 0x8401;
         /// <summary>
         /// 
         /// </summary>
@@ -76,10 +76,22 @@ namespace JT808.Protocol.MessageBody
             foreach (var item in value.JT808ContactProperties)
             {
                 writer.WriteByte((byte)item.TelephoneBookContactType);
-                writer.WriteByte((byte)item.PhoneNumber.Length);
+                writer.Skip(1, out int phoneNumberLengthPosition);
                 writer.WriteString(item.PhoneNumber);
-                writer.WriteByte((byte)item.Contact.Length);
+                int phoneNumberLength = writer.GetCurrentPosition() - phoneNumberLengthPosition - 1;
+                if (phoneNumberLength > byte.MaxValue)
+                {
+                    throw new JT808Exception(JT808ErrorCode.VailLength, $"PhoneNumber:{phoneNumberLength}>max length[{byte.MaxValue}]");
+                }
+                writer.WriteByteReturn((byte)phoneNumberLength, phoneNumberLengthPosition);
+                writer.Skip(1, out int contactLengthPosition);
                 writer.WriteString(item.Contact);
+                int contactLength = writer.GetCurrentPosition() - contactLengthPosition - 1;
+                if (contactLength > byte.MaxValue)
+                {
+                    throw new JT808Exception(JT808ErrorCode.VailLength, $"Contact:{contactLength}>max length[{byte.MaxValue}]");
+                }
+                writer.WriteByteReturn((byte)contactLength, contactLengthPosition);
             }
         }
         /// <summary>
@@ -92,7 +104,7 @@ namespace JT808.Protocol.MessageBody
         {
             JT808_0x8401 value = new JT808_0x8401();
             value.SettingTelephoneBook = (JT808SettingTelephoneBook)reader.ReadByte();
-            writer.WriteNumber($"[{((byte)value.SettingTelephoneBook).ReadNumber()}]设置类型",(byte) value.SettingTelephoneBook);
+            writer.WriteNumber($"[{((byte)value.SettingTelephoneBook).ReadNumber()}]设置类型", (byte)value.SettingTelephoneBook);
             value.ContactCount = reader.ReadByte();
             writer.WriteNumber($"[{value.ContactCount.ReadNumber()}]联系人总数", value.ContactCount);
             writer.WriteStartArray("联系人项");

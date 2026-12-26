@@ -1,19 +1,17 @@
-﻿using JT808.Protocol.Enums;
+﻿using System.Text.Json;
+using JT808.Protocol.Enums;
+using JT808.Protocol.Exceptions;
 using JT808.Protocol.Extensions;
 using JT808.Protocol.Formatters;
 using JT808.Protocol.Interfaces;
 using JT808.Protocol.MessagePack;
-using System;
-using System.Collections;
-using System.Linq;
-using System.Text.Json;
 
 namespace JT808.Protocol.MessageBody
 {
     /// <summary>
     /// 查询终端属性应答
     /// </summary>
-    public class JT808_0x0107 : JT808MessagePackFormatter<JT808_0x0107>, JT808Bodies, IJT808_2019_Version,IJT808Analyze
+    public class JT808_0x0107 : JT808MessagePackFormatter<JT808_0x0107>, JT808Bodies, IJT808_2019_Version, IJT808Analyze
     {
         /// <summary>
         /// 0x0107
@@ -150,10 +148,22 @@ namespace JT808.Protocol.MessageBody
                 writer.WriteString(value.TerminalId.PadRight(7, '\0').ValiString(nameof(value.TerminalId), 7));
             }
             writer.WriteBCD(value.Terminal_SIM_ICCID.ValiString(nameof(value.Terminal_SIM_ICCID), 20), 20);
-            writer.WriteByte((byte)value.Terminal_Hardware_Version_Num.Length);
+            writer.Skip(1, out int terminalHardwareVersionLengthPosition);
             writer.WriteString(value.Terminal_Hardware_Version_Num);
-            writer.WriteByte((byte)value.Terminal_Firmware_Version_Num.Length);
+            int terminalHardwareVersionLength = writer.GetCurrentPosition() - terminalHardwareVersionLengthPosition - 1;
+            if (terminalHardwareVersionLength > byte.MaxValue)
+            {
+                throw new JT808Exception(JT808ErrorCode.VailLength, $"HardwareVersion:{terminalHardwareVersionLength}>max length[{byte.MaxValue}]");
+            }
+            writer.WriteByteReturn((byte)terminalHardwareVersionLength, terminalHardwareVersionLengthPosition);
+            writer.Skip(1, out int terminalFirmwareVersionLengthPosition);
             writer.WriteString(value.Terminal_Firmware_Version_Num);
+            int terminalFirmwareVersionLength = writer.GetCurrentPosition() - terminalFirmwareVersionLengthPosition - 1;
+            if (terminalFirmwareVersionLength > byte.MaxValue)
+            {
+                throw new JT808Exception(JT808ErrorCode.VailLength, $"FirmwareVersion:{terminalFirmwareVersionLength}>max length[{byte.MaxValue}]");
+            }
+            writer.WriteByteReturn((byte)terminalFirmwareVersionLength, terminalFirmwareVersionLengthPosition);
             writer.WriteByte(value.GNSSModule);
             writer.WriteByte(value.CommunicationModule);
         }
