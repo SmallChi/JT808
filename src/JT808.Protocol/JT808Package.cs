@@ -170,7 +170,7 @@ namespace JT808.Protocol
             writer.WriteUInt16(value.Header.MsgId);
             //  2.2.消息体属性(包含消息体长度所以先跳过)
             writer.Skip(2, out int msgBodiesPropertyPosition);
-            if (writer.Version == JT808Version.JTT2019 || value.Header.MessageBodyProperty.VersionFlag)
+            if (value.Header.MessageBodyProperty.VersionFlag = writer.Version == JT808Version.JTT2019 || (writer.Version != JT808Version.JTT2013Force && value.Header.MessageBodyProperty.VersionFlag))
             {
                 //2019版本
                 //  2.3.协议版本号
@@ -178,7 +178,6 @@ namespace JT808.Protocol
                 //  2.4.终端手机号
                 writer.WriteBCD(value.Header.TerminalPhoneNo, 20);
                 writer.Version = JT808Version.JTT2019;
-                value.Header.MessageBodyProperty.VersionFlag = true;
             }
             else
             {
@@ -337,9 +336,9 @@ namespace JT808.Protocol
             // 4.处理数据体
             //  4.1.判断有无数据体
             int remainContentLength = reader.ReadCurrentRemainContentLength();
-            if(remainContentLength!= headerMessageBodyProperty.DataLength)
+            if (remainContentLength != headerMessageBodyProperty.DataLength)
             {
-                writer.WriteString("消息体长度异常",$"实际消息体长度为:{remainContentLength}!!!");
+                writer.WriteString("消息体长度异常", $"实际消息体长度为:{remainContentLength}!!!");
             }
             if (headerMessageBodyProperty.DataLength > 0)
             {
